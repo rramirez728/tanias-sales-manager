@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Expenses — Tania's Pastry Sales</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="app-title">Tania's <span>Pastry Sales</span></div>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="index.html">Dashboard</a></li>
+          <li><a href="sales.html">Sales</a></li>
+          <li><a href="expenses.html">Expenses</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1 class="page-heading">Record an Expense</h1>
+    <p class="page-subheading">Track ingredient and supply costs. Attach a receipt photo for your records.</p>
+
+    <div class="card form-card">
+      <form id="expenses-form" novalidate>
+        <div class="form-group" id="vendor-group">
+          <label for="vendor">Vendor / store</label>
+          <input type="text" id="vendor" placeholder="e.g. Costco, local flour supplier" required>
+          <span class="error-msg">Please enter where you shopped.</span>
+        </div>
+
+        <div class="form-group" id="description-group">
+          <label for="description">What you bought</label>
+          <textarea id="description" placeholder="e.g. Almond flour, butter, eggs, vanilla extract" required></textarea>
+          <span class="error-msg">Please describe what you purchased.</span>
+        </div>
+
+        <div class="form-group" id="amount-group">
+          <label for="amount">Total amount</label>
+          <input type="number" id="amount" min="0.01" step="0.01" placeholder="0.00" required>
+          <span class="error-msg">Please enter an amount greater than $0.</span>
+        </div>
+
+        <div class="form-group" id="expense-date-group">
+          <label for="expense-date">Expense date</label>
+          <input type="date" id="expense-date" required>
+          <span class="error-msg">Please select an expense date.</span>
+        </div>
+
+        <div class="form-group">
+          <label for="receipt-photo">Receipt photo (optional)</label>
+          <input type="file" id="receipt-photo" accept="image/*">
+          <p class="hint">Photo is saved locally on this device for your records.</p>
+          <div class="receipt-preview hidden" id="receipt-preview">
+            <img id="receipt-preview-img" alt="Receipt preview">
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" disabled title="AI receipt scanning will be available in a future update">
+            Scan receipt with AI <span class="coming-soon-badge">Soon</span>
+          </button>
+          <button type="submit" class="btn btn-primary btn-block">Save Expense</button>
+        </div>
+      </form>
+    </div>
+
+    <section class="section-spacer">
+      <div class="card">
+        <h2 class="card-title">Recent Expenses</h2>
+        <ul class="expense-list" id="recent-expenses">
+          <li class="empty-state">
+            <p>No expenses recorded yet.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/utils.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/indexedDbStore.js"></script>
+  <script src="js/expenses.js"></script>
+</body>
+</html>

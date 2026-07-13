@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Tania's Pastry Sales</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="app-title">Tania's <span>Pastry Sales</span></div>
+      <nav>
+        <ul class="nav-links">
+          <li><a href="index.html">Dashboard</a></li>
+          <li><a href="sales.html">Sales</a></li>
+          <li><a href="expenses.html">Expenses</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1 class="page-heading">Dashboard</h1>
+    <p class="page-subheading">Track earnings, spending, and your best-selling treats.</p>
+
+    <div class="dashboard-actions">
+      <button type="button" class="btn btn-secondary" id="export-csv-btn" disabled title="Coming soon">
+        Export CSV <span class="coming-soon-badge">Soon</span>
+      </button>
+    </div>
+
+    <div class="filter-bar">
+      <div class="filter-group">
+        <label>Quick range</label>
+        <div class="filter-presets">
+          <button type="button" class="btn btn-secondary preset-btn" data-preset="today">Today</button>
+          <button type="button" class="btn btn-secondary preset-btn" data-preset="week">This Week</button>
+          <button type="button" class="btn btn-secondary preset-btn active" data-preset="month">This Month</button>
+          <button type="button" class="btn btn-secondary preset-btn" data-preset="year">This Year</button>
+        </div>
+      </div>
+      <div class="filter-group">
+        <label for="filter-from">From</label>
+        <input type="date" id="filter-from">
+      </div>
+      <div class="filter-group">
+        <label for="filter-to">To</label>
+        <input type="date" id="filter-to">
+      </div>
+      <div class="filter-group">
+        <label>Chart view</label>
+        <div class="filter-presets">
+          <button type="button" class="btn btn-secondary granularity-btn active" data-granularity="day">By Day</button>
+          <button type="button" class="btn btn-secondary granularity-btn" data-granularity="month">By Month</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="summary-grid">
+      <div class="summary-card earned">
+        <div class="label">Total Earned</div>
+        <div class="value" id="stat-earned">$0.00</div>
+      </div>
+      <div class="summary-card spent">
+        <div class="label">Total Spent</div>
+        <div class="value" id="stat-spent">$0.00</div>
+      </div>
+      <div class="summary-card profit" id="profit-card">
+        <div class="label">Net Profit</div>
+        <div class="value" id="stat-profit">$0.00</div>
+      </div>
+    </div>
+
+    <div id="empty-state" class="card empty-state hidden">
+      <p>No sales or expenses yet for this period.</p>
+      <a href="sales.html" class="btn btn-primary">Record your first sale</a>
+    </div>
+
+    <div id="dashboard-content">
+      <div class="charts-grid">
+        <div class="card">
+          <h2 class="card-title">Earnings vs. Spending</h2>
+          <div class="chart-container tall">
+            <canvas id="earnings-chart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h2 class="card-title">Popular Items</h2>
+          <div class="chart-container">
+            <canvas id="popular-chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/utils.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/indexedDbStore.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
