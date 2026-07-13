@@ -25,13 +25,19 @@
     <h1 class="page-heading">Dashboard</h1>
     <p class="page-subheading">Track earnings, spending, and your best-selling treats.</p>
 
-    <div class="dashboard-actions">
-      <button type="button" class="btn btn-secondary" id="export-csv-btn" disabled title="Coming soon">
-        Export CSV <span class="coming-soon-badge">Soon</span>
-      </button>
+    <div id="import-choice-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="import-choice-title">
+      <div class="modal-card">
+        <h2 class="card-title" id="import-choice-title">Upload backup</h2>
+        <p id="import-choice-message">This device already has saved data. How do you want to restore?</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" id="import-merge-btn">Add from backup</button>
+          <button type="button" class="btn btn-secondary" id="import-replace-btn">Replace everything</button>
+          <button type="button" class="btn btn-secondary" id="import-cancel-btn">Cancel</button>
+        </div>
+      </div>
     </div>
 
-    <div class="filter-bar">
+    <div class="filter-bar filter-bar--compact">
       <div class="filter-group">
         <label>Quick range</label>
         <div class="filter-presets">
@@ -39,21 +45,6 @@
           <button type="button" class="btn btn-secondary preset-btn" data-preset="week">This Week</button>
           <button type="button" class="btn btn-secondary preset-btn active" data-preset="month">This Month</button>
           <button type="button" class="btn btn-secondary preset-btn" data-preset="year">This Year</button>
-        </div>
-      </div>
-      <div class="filter-group">
-        <label for="filter-from">From</label>
-        <input type="date" id="filter-from">
-      </div>
-      <div class="filter-group">
-        <label for="filter-to">To</label>
-        <input type="date" id="filter-to">
-      </div>
-      <div class="filter-group">
-        <label>Chart view</label>
-        <div class="filter-presets">
-          <button type="button" class="btn btn-secondary granularity-btn active" data-granularity="day">By Day</button>
-          <button type="button" class="btn btn-secondary granularity-btn" data-granularity="month">By Month</button>
         </div>
       </div>
     </div>
@@ -94,11 +85,46 @@
         </div>
       </div>
     </div>
+
+    <div class="dashboard-footer">
+      <button type="button" class="btn btn-secondary btn-block" id="toggle-options-btn" aria-expanded="false" aria-controls="dashboard-options">
+        More options
+      </button>
+
+      <div id="dashboard-options" class="dashboard-options hidden">
+        <div class="filter-group">
+          <label for="filter-from">From</label>
+          <input type="date" id="filter-from">
+        </div>
+        <div class="filter-group">
+          <label for="filter-to">To</label>
+          <input type="date" id="filter-to">
+        </div>
+        <div class="filter-group">
+          <label>Chart view</label>
+          <div class="filter-presets">
+            <button type="button" class="btn btn-secondary granularity-btn active" data-granularity="day">By Day</button>
+            <button type="button" class="btn btn-secondary granularity-btn" data-granularity="month">By Month</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card backup-card backup-card--compact">
+        <h2 class="card-title">Save your progress</h2>
+        <p class="backup-hint">Download a backup to keep records safe. On another device, use Upload backup.</p>
+        <div class="dashboard-actions">
+          <button type="button" class="btn btn-secondary" id="export-backup-btn">Save backup</button>
+          <button type="button" class="btn btn-secondary" id="import-backup-btn">Upload backup</button>
+          <input type="file" id="import-backup-input" accept=".json,application/json" class="hidden">
+        </div>
+      </div>
+    </div>
   </main>
 
   <script src="js/utils.js"></script>
   <script src="js/app.js"></script>
   <script src="js/indexedDbStore.js"></script>
+  <script src="js/backup.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="js/dashboard.js"></script>
 </body>

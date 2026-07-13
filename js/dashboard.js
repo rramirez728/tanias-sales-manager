@@ -2,6 +2,8 @@
   var utils = PSM.utils;
   var ui = PSM.ui;
   var store = PSM.store;
+  var backup = PSM.backup;
+  var DEFAULT_PRODUCT_COUNT = 3;
 
   var statEarned = document.getElementById('stat-earned');
   var statSpent = document.getElementById('stat-spent');
@@ -11,10 +13,20 @@
   var dashboardContent = document.getElementById('dashboard-content');
   var filterFrom = document.getElementById('filter-from');
   var filterTo = document.getElementById('filter-to');
+  var toggleOptionsBtn = document.getElementById('toggle-options-btn');
+  var dashboardOptions = document.getElementById('dashboard-options');
+  var exportBackupBtn = document.getElementById('export-backup-btn');
+  var importBackupBtn = document.getElementById('import-backup-btn');
+  var importBackupInput = document.getElementById('import-backup-input');
+  var importChoiceModal = document.getElementById('import-choice-modal');
+  var importMergeBtn = document.getElementById('import-merge-btn');
+  var importReplaceBtn = document.getElementById('import-replace-btn');
+  var importCancelBtn = document.getElementById('import-cancel-btn');
 
   var earningsChart = null;
   var popularChart = null;
   var currentGranularity = 'day';
+  var pendingBackup = null;
 
   var chartColors = {
     earned: '#4a7c59',
@@ -58,6 +70,18 @@
 
     filterFrom.addEventListener('change', onCustomRangeChange);
     filterTo.addEventListener('change', onCustomRangeChange);
+
+    toggleOptionsBtn.addEventListener('click', toggleDashboardOptions);
+
+    exportBackupBtn.addEventListener('click', onExportBackup);
+    importBackupBtn.addEventListener('click', function () { importBackupInput.click(); });
+    importBackupInput.addEventListener('change', onImportFileSelected);
+    importMergeBtn.addEventListener('click', function () { runImport('merge'); });
+    importReplaceBtn.addEventListener('click', onImportReplace);
+    importCancelBtn.addEventListener('click', closeImportModal);
+    importChoiceModal.addEventListener('click', function (event) {
+      if (event.target === importChoiceModal) closeImportModal();
+    });
   }
 
   function applyPreset(preset) {
@@ -69,6 +93,13 @@
   function onCustomRangeChange() {
     document.querySelectorAll('.preset-btn').forEach(function (b) { b.classList.remove('active'); });
     refreshDashboard();
+  }
+
+  function toggleDashboardOptions() {
+    var isOpen = !dashboardOptions.classList.contains('hidden');
+    dashboardOptions.classList.toggle('hidden', isOpen);
+    toggleOptionsBtn.setAttribute('aria-expanded', String(!isOpen));
+    toggleOptionsBtn.textContent = isOpen ? 'More options' : 'Hide options';
   }
 
   function getSelectedRange() {
@@ -96,6 +127,70 @@
       } else {
         destroyCharts();
       }
+    });
+  }
+
+  function onExportBackup() {
+    store.exportAllData().then(function (data) {
+      backup.downloadJson(data, backup.backupFilename());
+      ui.showToast('Backup saved successfully!');
+    }).catch(function (err) {
+      console.error(err);
+      ui.showToast('Could not save backup. Please try again.', 'error');
+    });
+  }
+
+  function onImportFileSelected() {
+    var file = importBackupInput.files && importBackupInput.files[0];
+    importBackupInput.value = '';
+    if (!file) return;
+
+    backup.readJsonFile(file).then(function (parsed) {
+      pendingBackup = parsed;
+      return store.getDataCounts();
+    }).then(function (counts) {
+      var hasExistingData = counts.sales > 0 || counts.expenses > 0 || counts.receipts > 0 || counts.products > DEFAULT_PRODUCT_COUNT;
+      if (hasExistingData) {
+        openImportModal();
+        return;
+      }
+      return runImport('merge');
+    }).catch(function (err) {
+      console.error(err);
+      pendingBackup = null;
+      ui.showToast(err.message || 'Could not restore backup. Please try again.', 'error');
+    });
+  }
+
+  function openImportModal() {
+    importChoiceModal.classList.remove('hidden');
+  }
+
+  function closeImportModal() {
+    importChoiceModal.classList.add('hidden');
+    pendingBackup = null;
+  }
+
+  function onImportReplace() {
+    var confirmed = window.confirm('This will delete all existing sales, expenses, and receipts on this device and replace them with the backup. Continue?');
+    if (!confirmed) return;
+    runImport('replace');
+  }
+
+  function runImport(mode) {
+    if (!pendingBackup) return;
+
+    var data = pendingBackup;
+    pendingBackup = null;
+    closeImportModal();
+
+    store.importAllData(data, { mode: mode }).then(function (summary) {
+      var message = 'Restored ' + summary.sales + ' sales, ' + summary.expenses + ' expenses, and ' + summary.receipts + ' receipts.';
+      ui.showToast(message);
+      return refreshDashboard();
+    }).catch(function (err) {
+      console.error(err);
+      ui.showToast(err.message || 'Could not restore backup. Please try again.', 'error');
     });
   }
 

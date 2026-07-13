@@ -11,6 +11,7 @@
   var saveToMenuCheckbox = document.getElementById('save-to-menu');
   var quantityInput = document.getElementById('quantity');
   var unitPriceInput = document.getElementById('unit-price');
+  var tipInput = document.getElementById('tip-amount');
   var lineTotalEl = document.getElementById('line-total');
   var saleDateInput = document.getElementById('sale-date');
   var form = document.getElementById('sales-form');
@@ -59,6 +60,7 @@
     productSelect.addEventListener('change', onProductChange);
     quantityInput.addEventListener('input', updateLineTotal);
     unitPriceInput.addEventListener('input', updateLineTotal);
+    tipInput.addEventListener('input', updateLineTotal);
     form.addEventListener('submit', onSubmit);
   }
 
@@ -88,7 +90,8 @@
   function updateLineTotal() {
     var qty = Number(quantityInput.value) || 0;
     var price = Number(unitPriceInput.value) || 0;
-    lineTotalEl.textContent = utils.formatCurrency(utils.roundMoney(qty * price));
+    var tip = Number(tipInput.value) || 0;
+    lineTotalEl.textContent = utils.formatCurrency(utils.roundMoney(qty * price + tip));
   }
 
   function validateForm() {
@@ -123,6 +126,12 @@
       valid = false;
     }
 
+    var tip = Number(tipInput.value);
+    if (tipInput.value !== '' && tip < 0) {
+      ui.setFormError(document.getElementById('tip-group'), 'Tip cannot be negative.');
+      valid = false;
+    }
+
     return valid;
   }
 
@@ -154,6 +163,7 @@
         customName: customName,
         quantity: Number(quantityInput.value),
         unitPrice: Number(unitPriceInput.value),
+        tipAmount: Number(tipInput.value) || 0,
         saleDate: saleDate,
       });
     }).then(function () {
@@ -169,6 +179,7 @@
   function resetForm() {
     quantityInput.value = '1';
     unitPriceInput.value = '';
+    tipInput.value = '0';
     customNameInput.value = '';
     saveToMenuCheckbox.checked = false;
     customNameGroup.classList.add('hidden');

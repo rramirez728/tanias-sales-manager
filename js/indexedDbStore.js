@@ -119,6 +119,55 @@ var PSM = PSM || {};
     });
   }
 
+  function clearStore(db, storeName) {
+    return new Promise(function (resolve, reject) {
+      var tx = db.transaction(storeName, 'readwrite');
+      tx.objectStore(storeName).clear();
+      tx.oncomplete = function () { resolve(); };
+      tx.onerror = function () { reject(tx.error); };
+      tx.onabort = function () { reject(tx.error); };
+    });
+  }
+
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var result = reader.result || '';
+        var base64 = String(result).split(',')[1] || '';
+        resolve(base64);
+      };
+      reader.onerror = function () { reject(reader.error); };
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function base64ToBlob(base64, mimeType) {
+    var binary = atob(base64);
+    var bytes = new Uint8Array(binary.length);
+    for (var i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mimeType || 'application/octet-stream' });
+  }
+
+  function validateBackup(backup) {
+    if (!backup || typeof backup !== 'object') {
+      throw new Error('Invalid backup file.');
+    }
+    if (backup.app !== 'PastrySalesManager') {
+      throw new Error('This file is not a Tania\'s Pastry Sales backup.');
+    }
+    if (backup.version !== 1) {
+      throw new Error('Unsupported backup version.');
+    }
+    ['products', 'sales', 'expenses', 'receipts'].forEach(function (key) {
+      if (!Array.isArray(backup[key])) {
+        throw new Error('Backup file is missing or has invalid ' + key + ' data.');
+      }
+    });
+  }
+
   function sortByDateDesc(items, dateField) {
     return items.slice().sort(function (a, b) {
       return b[dateField].localeCompare(a[dateField]);
@@ -157,13 +206,15 @@ var PSM = PSM || {};
         var now = new Date().toISOString();
         var qty = Number(data.quantity) || 0;
         var price = utils.roundMoney(data.unitPrice);
+        var tip = utils.roundMoney(data.tipAmount || 0);
         var sale = {
           id: utils.generateId(),
           productId: data.productId || null,
           customName: data.customName ? data.customName.trim() : null,
           quantity: qty,
           unitPrice: price,
-          total: utils.roundMoney(qty * price),
+          tipAmount: tip,
+          total: utils.roundMoney(qty * price + tip),
           saleDate: data.saleDate,
           createdAt: now,
           updatedAt: now,
@@ -311,6 +362,126 @@ var PSM = PSM || {};
           salesCount: sales.length,
           expensesCount: expenses.length,
         };
+      });
+    },
+
+    getDataCounts: function () {
+      return openDb().then(function (db) {
+        return Promise.all([
+          countRecords(db, 'products'),
+          countRecords(db, 'sales'),
+          countRecords(db, 'expenses'),
+          countRecords(db, 'receipts'),
+        ]).then(function (counts) {
+          return {
+            products: counts[0],
+            sales: counts[1],
+            expenses: counts[2],
+            receipts: counts[3],
+          };
+        });
+      });
+    },
+
+    exportAllData: function () {
+      return openDb().then(function (db) {
+        return Promise.all([
+          getAll(db, 'products'),
+          getAll(db, 'sales'),
+          getAll(db, 'expenses'),
+          getAll(db, 'receipts'),
+        ]).then(function (results) {
+          var products = results[0];
+          var sales = results[1];
+          var expenses = results[2];
+          var receipts = results[3];
+
+          return Promise.all(receipts.map(function (receipt) {
+            if (!receipt.blob) {
+              return Promise.resolve({
+                id: receipt.id,
+                mimeType: receipt.mimeType,
+                fileName: receipt.fileName,
+                createdAt: receipt.createdAt,
+                dataBase64: '',
+              });
+            }
+            return blobToBase64(receipt.blob).then(function (dataBase64) {
+              return {
+                id: receipt.id,
+                mimeType: receipt.mimeType,
+                fileName: receipt.fileName,
+                createdAt: receipt.createdAt,
+                dataBase64: dataBase64,
+              };
+            });
+          })).then(function (serializedReceipts) {
+            return {
+              app: 'PastrySalesManager',
+              version: 1,
+              exportedAt: new Date().toISOString(),
+              products: products,
+              sales: sales,
+              expenses: expenses,
+              receipts: serializedReceipts,
+            };
+          });
+        });
+      });
+    },
+
+    importAllData: function (backup, options) {
+      options = options || {};
+      var mode = options.mode === 'replace' ? 'replace' : 'merge';
+      validateBackup(backup);
+
+      return openDb().then(function (db) {
+        var chain = Promise.resolve();
+
+        if (mode === 'replace') {
+          chain = Promise.all([
+            clearStore(db, 'products'),
+            clearStore(db, 'sales'),
+            clearStore(db, 'expenses'),
+            clearStore(db, 'receipts'),
+          ]);
+        }
+
+        return chain.then(function () {
+          var importPromises = [];
+
+          backup.products.forEach(function (product) {
+            importPromises.push(put(db, 'products', product));
+          });
+
+          backup.sales.forEach(function (sale) {
+            importPromises.push(put(db, 'sales', sale));
+          });
+
+          backup.expenses.forEach(function (expense) {
+            importPromises.push(put(db, 'expenses', expense));
+          });
+
+          backup.receipts.forEach(function (receipt) {
+            if (!receipt.dataBase64) return;
+            importPromises.push(put(db, 'receipts', {
+              id: receipt.id,
+              blob: base64ToBlob(receipt.dataBase64, receipt.mimeType),
+              mimeType: receipt.mimeType,
+              fileName: receipt.fileName,
+              createdAt: receipt.createdAt,
+            }));
+          });
+
+          return Promise.all(importPromises).then(function () {
+            return {
+              products: backup.products.length,
+              sales: backup.sales.length,
+              expenses: backup.expenses.length,
+              receipts: backup.receipts.filter(function (r) { return r.dataBase64; }).length,
+            };
+          });
+        });
       });
     },
   };
