@@ -4,13 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard — Tania's Pastry Sales</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Playfair+Display:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <header class="app-header">
     <div class="header-inner">
-      <div class="app-title">Tania's <span>Pastry Sales</span></div>
+      <p class="app-brand">Tania's Pastry Sales</p>
       <nav>
         <ul class="nav-links">
           <li><a href="index.html">Dashboard</a></li>
@@ -22,8 +25,10 @@
   </header>
 
   <main>
-    <h1 class="page-heading">Dashboard</h1>
-    <p class="page-subheading">Track earnings, spending, and your best-selling treats.</p>
+    <div class="page-hero">
+      <h1 class="page-heading">Dashboard</h1>
+      <p class="page-subheading">Track earnings, spending, and your best-selling treats.</p>
+    </div>
 
     <div id="import-choice-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="import-choice-title">
       <div class="modal-card">
@@ -49,7 +54,8 @@
       </div>
     </div>
 
-    <div class="summary-grid">
+    <section class="summary-section">
+      <div class="summary-grid">
       <div class="summary-card earned">
         <div class="label">Total Earned</div>
         <div class="value" id="stat-earned">$0.00</div>
@@ -62,7 +68,8 @@
         <div class="label">Net Profit</div>
         <div class="value" id="stat-profit">$0.00</div>
       </div>
-    </div>
+      </div>
+    </section>
 
     <div id="empty-state" class="card empty-state hidden">
       <p>No sales or expenses yet for this period.</p>

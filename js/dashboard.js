@@ -29,12 +29,12 @@
   var pendingBackup = null;
 
   var chartColors = {
-    earned: '#4a7c59',
-    spent: '#b54a4a',
-    earnedBg: 'rgba(74, 124, 89, 0.7)',
-    spentBg: 'rgba(181, 74, 74, 0.7)',
-    popular: '#c97b84',
-    popularBg: 'rgba(201, 123, 132, 0.75)',
+    earned: '#d4bc9a',
+    spent: '#a65d5d',
+    earnedBg: 'rgba(212, 188, 154, 0.85)',
+    spentBg: 'rgba(166, 93, 93, 0.75)',
+    popular: '#b8956f',
+    popularBg: 'rgba(184, 149, 111, 0.8)',
   };
 
   function init() {
@@ -220,7 +220,14 @@
         responsive: true,
         maintainAspectRatio: false,
         plugins: {
-          legend: { position: 'top' },
+          legend: {
+            position: 'top',
+            labels: {
+              color: '#5c4a42',
+              font: { family: 'Montserrat', size: 11 },
+              boxWidth: 12,
+            },
+          },
           tooltip: {
             callbacks: {
               label: function (ctx) { return ctx.dataset.label + ': ' + utils.formatCurrency(ctx.raw); },
@@ -228,9 +235,18 @@
           },
         },
         scales: {
+          x: {
+            ticks: { color: '#6e5c54', font: { family: 'Montserrat', size: 10 } },
+            grid: { color: 'rgba(92, 74, 66, 0.12)' },
+          },
           y: {
             beginAtZero: true,
-            ticks: { callback: function (value) { return utils.formatCurrency(value); } },
+            ticks: {
+              color: '#6e5c54',
+              font: { family: 'Montserrat', size: 10 },
+              callback: function (value) { return utils.formatCurrency(value); },
+            },
+            grid: { color: 'rgba(92, 74, 66, 0.12)' },
           },
         },
       },
@@ -276,7 +292,17 @@
             },
           },
         },
-        scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } },
+        scales: {
+          x: {
+            beginAtZero: true,
+            ticks: { stepSize: 1, color: '#6e5c54', font: { family: 'Montserrat', size: 10 } },
+            grid: { color: 'rgba(92, 74, 66, 0.12)' },
+          },
+          y: {
+            ticks: { color: '#5c4a42', font: { family: 'Montserrat', size: 10 } },
+            grid: { display: false },
+          },
+        },
       },
     });
   }
