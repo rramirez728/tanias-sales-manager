@@ -27,6 +27,8 @@
   var popularChart = null;
   var currentGranularity = 'day';
   var pendingBackup = null;
+  var lastChartStats = null;
+  var resizeTimer = null;
 
   var chartColors = {
     earned: '#d4bc9a',
@@ -82,6 +84,41 @@
     importChoiceModal.addEventListener('click', function (event) {
       if (event.target === importChoiceModal) closeImportModal();
     });
+
+    window.addEventListener('resize', onWindowResize);
+    window.addEventListener('orientationchange', onWindowResize);
+  }
+
+  function isMobileView() {
+    return window.innerWidth < 600;
+  }
+
+  function onWindowResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function () {
+      if (!lastChartStats) return;
+      renderCharts(lastChartStats);
+    }, 200);
+  }
+
+  function scheduleChartRender(stats) {
+    lastChartStats = stats;
+
+    function attemptRender(tryCount) {
+      var canvas = document.getElementById('earnings-chart');
+      var parent = canvas && canvas.parentElement;
+      if (parent && parent.offsetHeight === 0 && tryCount < 6) {
+        setTimeout(function () { attemptRender(tryCount + 1); }, 120);
+        return;
+      }
+      renderCharts(stats);
+    }
+
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        attemptRender(0);
+      });
+    });
   }
 
   function applyPreset(preset) {
@@ -122,12 +159,42 @@
       dashboardContent.classList.toggle('hidden', !hasData);
 
       if (hasData) {
-        renderEarningsChart(stats.chartData);
-        renderPopularChart(stats.popularItems);
+        scheduleChartRender(stats);
       } else {
+        lastChartStats = null;
         destroyCharts();
       }
     });
+  }
+
+  function renderCharts(stats) {
+    renderEarningsChart(stats.chartData);
+    renderPopularChart(stats.popularItems);
+  }
+
+  function getMobileChartOptions() {
+    return {
+      legendFontSize: isMobileView() ? 10 : 11,
+      tickFontSize: isMobileView() ? 9 : 10,
+      maxTicksLimit: isMobileView() ? 6 : 12,
+      labelRotation: isMobileView() ? 40 : 0,
+    };
+  }
+
+  function setPopularChartHeight(itemCount) {
+    var container = document.getElementById('popular-chart-container');
+    if (!container) return;
+    var mobile = isMobileView();
+    var perItem = mobile ? 42 : 34;
+    var height = Math.max(mobile ? 240 : 220, itemCount * perItem + (mobile ? 72 : 56));
+    container.style.height = height + 'px';
+    container.style.minHeight = height + 'px';
+    container.classList.add('chart-container--popular');
+  }
+
+  function resizeActiveCharts() {
+    if (earningsChart) earningsChart.resize();
+    if (popularChart) popularChart.resize();
   }
 
   function onExportBackup() {
@@ -204,6 +271,7 @@
     var labels = chartData.map(function (d) { return utils.formatChartLabel(d.label, currentGranularity); });
     var earned = chartData.map(function (d) { return d.earned; });
     var spent = chartData.map(function (d) { return d.spent; });
+    var mobileOpts = getMobileChartOptions();
 
     if (earningsChart) earningsChart.destroy();
 
@@ -219,13 +287,17 @@
       options: {
         responsive: true,
         maintainAspectRatio: false,
+        layout: {
+          padding: { top: 4, right: 8, bottom: 4, left: 4 },
+        },
         plugins: {
           legend: {
             position: 'top',
             labels: {
               color: '#5c4a42',
-              font: { family: 'Montserrat', size: 11 },
+              font: { family: 'Montserrat', size: mobileOpts.legendFontSize },
               boxWidth: 12,
+              padding: isMobileView() ? 12 : 16,
             },
           },
           tooltip: {
@@ -236,35 +308,59 @@
         },
         scales: {
           x: {
-            ticks: { color: '#6e5c54', font: { family: 'Montserrat', size: 10 } },
+            ticks: {
+              color: '#6e5c54',
+              font: { family: 'Montserrat', size: mobileOpts.tickFontSize },
+              maxRotation: mobileOpts.labelRotation,
+              minRotation: mobileOpts.labelRotation,
+              autoSkip: true,
+              maxTicksLimit: mobileOpts.maxTicksLimit,
+            },
             grid: { color: 'rgba(92, 74, 66, 0.12)' },
           },
           y: {
             beginAtZero: true,
             ticks: {
               color: '#6e5c54',
-              font: { family: 'Montserrat', size: 10 },
-              callback: function (value) { return utils.formatCurrency(value); },
+              font: { family: 'Montserrat', size: mobileOpts.tickFontSize },
+              maxTicksLimit: isMobileView() ? 5 : 8,
+              callback: function (value) {
+                if (isMobileView() && value >= 1000) {
+                  return '$' + (value / 1000).toFixed(value >= 10000 ? 0 : 1) + 'k';
+                }
+                return utils.formatCurrency(value);
+              },
             },
             grid: { color: 'rgba(92, 74, 66, 0.12)' },
           },
         },
       },
     });
+
+    resizeActiveCharts();
   }
 
   function renderPopularChart(popularItems) {
     var canvas = document.getElementById('popular-chart');
+    var mobileOpts = getMobileChartOptions();
     if (popularChart) popularChart.destroy();
 
     if (popularItems.length === 0) {
+      setPopularChartHeight(1);
       popularChart = new Chart(canvas, {
         type: 'bar',
         data: { labels: ['No sales yet'], datasets: [{ data: [0] }] },
-        options: { responsive: true, maintainAspectRatio: false },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+        },
       });
+      resizeActiveCharts();
       return;
     }
+
+    setPopularChartHeight(popularItems.length);
 
     popularChart = new Chart(canvas, {
       type: 'bar',
@@ -282,6 +378,9 @@
         indexAxis: 'y',
         responsive: true,
         maintainAspectRatio: false,
+        layout: {
+          padding: { top: 4, right: 8, bottom: 4, left: 4 },
+        },
         plugins: {
           legend: { display: false },
           tooltip: {
@@ -295,16 +394,26 @@
         scales: {
           x: {
             beginAtZero: true,
-            ticks: { stepSize: 1, color: '#6e5c54', font: { family: 'Montserrat', size: 10 } },
+            ticks: {
+              stepSize: 1,
+              color: '#6e5c54',
+              font: { family: 'Montserrat', size: mobileOpts.tickFontSize },
+            },
             grid: { color: 'rgba(92, 74, 66, 0.12)' },
           },
           y: {
-            ticks: { color: '#5c4a42', font: { family: 'Montserrat', size: 10 } },
+            ticks: {
+              color: '#5c4a42',
+              font: { family: 'Montserrat', size: mobileOpts.tickFontSize },
+              autoSkip: false,
+            },
             grid: { display: false },
           },
         },
       },
     });
+
+    resizeActiveCharts();
   }
 
   if (document.readyState === 'loading') {
